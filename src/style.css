@@ -490,3 +490,89 @@ dialog input { accent-color: #bd935f; }
   .deck-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
   .deck-card { height: 152px; }
 }
+
+/* ── Screen Effects & Post-Processing Overlay ───────────────────────────── */
+.screen-fx {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background-image: radial-gradient(ellipse at 50% 45%, transparent 52%, #07040375 100%);
+  transition: opacity .35s ease, filter .25s ease;
+}
+.stage[data-quality="high"] .screen-fx::before {
+  content: ''; position: absolute; inset: 0; opacity: .045; pointer-events: none;
+  background-image: repeating-radial-gradient(circle at 17% 32%, #fff 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, #0000 0 2px, #0002 2px 3px);
+}
+.stage[data-sanity="strained"] .screen-fx {
+  background-image: radial-gradient(ellipse at 50% 45%, transparent 40%, #0903069c 100%);
+}
+.stage[data-sanity="low"] .screen-fx {
+  background-image: radial-gradient(ellipse at 50% 45%, transparent 30%, #110409c8 100%);
+}
+.screen-fx[data-fx="flash"] { background-color: #ffe2b82e; }
+.screen-fx[data-fx="darken"] { background-color: #06030594; }
+.screen-fx[data-fx="aberration"] {
+  box-shadow: inset 4px 0 18px #b03a5b40, inset -4px 0 18px #426d9640;
+  backdrop-filter: contrast(1.08) saturate(1.15);
+}
+.screen-fx[data-fx="scratches"] {
+  background-image: linear-gradient(112deg, transparent 42%, #e6ccb030 42.3%, transparent 42.8%),
+    linear-gradient(72deg, transparent 61%, #d4a38a28 61.2%, transparent 61.7%),
+    radial-gradient(ellipse at 50% 45%, transparent 40%, #1c05068c 100%);
+}
+
+/* ── Scene Transition Veil ──────────────────────────────────────────────── */
+.transition-veil {
+  position: absolute; inset: 0; z-index: 9; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, #120b09, #050303);
+  opacity: 0;
+}
+.transition-veil.active { animation: scene-fade .42s ease-in-out both; }
+@keyframes scene-fade { 0%, 100% { opacity: 0; } 40%, 55% { opacity: .94; } }
+
+/* ── Loading Screen Fog & Polish ────────────────────────────────────────── */
+.boot-fog {
+  position: absolute; inset: -10%; pointer-events: none; opacity: .22;
+  background: radial-gradient(ellipse at 35% 55%, #8f7b5826, transparent 55%),
+    radial-gradient(ellipse at 68% 42%, #75624822, transparent 52%);
+  animation: fog-drift 14s ease-in-out infinite alternate;
+}
+@keyframes fog-drift { from { transform: translateX(-2.5%); } to { transform: translateX(2.5%); } }
+
+/* ── Quality Option ─────────────────────────────────────────────────────── */
+.quality-option {
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 18px;
+}
+.quality-option select {
+  background: #140e0b; color: var(--ivory); border: 1px solid var(--line);
+  border-radius: 3px; padding: 4px 10px; font: 600 15px var(--serif);
+}
+
+/* ── Premium Card Texture & Rarity Ornate Detailing ─────────────────────── */
+.card {
+  background-image:
+    repeating-linear-gradient(125deg, #0000 0 14px, #3b24140a 14px 15px),
+    radial-gradient(ellipse at 43% 38%, #ebcda1, #c49a65 74%, #96704a 100%);
+}
+.card.attack {
+  background-image:
+    linear-gradient(180deg, #6e281d18, transparent 30%),
+    repeating-linear-gradient(125deg, #0000 0 14px, #3b24140a 14px 15px),
+    radial-gradient(ellipse at 43% 38%, #ecd0aa, #c79a66 74%, #916546 100%);
+}
+.card.power {
+  background-image:
+    radial-gradient(circle at 50% 28%, #dfe3b828, transparent 55%),
+    radial-gradient(ellipse at 43% 38%, #e4d9b8, #a99b6e 74%, #766a46 100%);
+}
+.card.cursed {
+  background-image:
+    repeating-linear-gradient(45deg, #1a091018 0 6px, transparent 6px 12px),
+    radial-gradient(ellipse at 43% 38%, #cab2ba, #7f5966 74%, #4f323d 100%);
+}
+.card[data-rarity="Rare"]::before {
+  content: ''; position: absolute; inset: 0; border-radius: 8px; pointer-events: none;
+  background: linear-gradient(125deg, transparent 30%, #fff0c238 48%, transparent 65%);
+  background-size: 200% 200%; animation: rare-sheen 4.5s ease-in-out infinite;
+}
+@keyframes rare-sheen { 0%, 100% { background-position: 0% 0%; } 50% { background-position: 100% 100%; } }

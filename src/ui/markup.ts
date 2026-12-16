@@ -30,6 +30,7 @@ export const markup = `
   <main id="game-stage" class="stage">
     <div id="room" class="room" aria-hidden="true"></div>
     <div class="shade" aria-hidden="true"></div>
+    <div id="screen-fx" class="screen-fx" aria-hidden="true"></div>
     <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="battle" class="battle" inert>
       <section class="arena" aria-label="Encounter">
@@ -77,6 +78,7 @@ export const markup = `
       </section>
     </div>
     <section id="boot" class="veil boot" aria-labelledby="title">
+      <div class="boot-fog" aria-hidden="true"></div>
       <div class="title-panel">
         <div class="title-emblem"><img src="${import.meta.env.BASE_URL}sigil.svg" alt=""></div>
         <h1 id="title">The Last Deck</h1>
@@ -115,9 +117,11 @@ export const markup = `
       </div>
       <div id="deck-grid" class="deck-grid"></div>
     </dialog>
+    <div id="transition-veil" class="transition-veil" aria-hidden="true"></div>
     <dialog id="settings" aria-labelledby="settings-title">
       <div class="dialog-title"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" aria-label="Close settings" type="button">${icon('close')}</button></div>
       <div id="mix"></div>
+      <label class="quality-option"><span>Visual quality</span><select id="quality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></label>
       <label class="motion-option"><input id="motion" type="checkbox"> Reduce motion and flashes</label>
     </dialog>
   </main>

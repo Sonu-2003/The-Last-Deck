@@ -15,7 +15,9 @@ import { attackDamage, enemyOrder, getEnemy, getIntent, type EnemyId } from '../
 import { extractKeywords } from '../combat/keywords'
 import { getStatus, statuses, type StatusId, type StatusMap } from '../combat/statuses'
 import type { Room, RoomEffect } from '../scenes/Room'
-import { buses, loadSettings, saveSettings } from '../systems/settings'
+import { buses, loadSettings, saveSettings, type VisualQuality } from '../systems/settings'
+import { AnomalyScheduler } from '../vfx/anomalies'
+import { ScreenEffects } from '../vfx/screenEffects'
 import { icon } from './markup'
 
 const FIRST_SEED = 1647
@@ -52,6 +54,8 @@ export class Table {
   private rewardTimers: number[] = []
   private lastMaster = this.settings.volume.master || 0.65
   private activeDeckTab: DeckTab = 'deck'
+  private screenFx!: ScreenEffects
+  private anomalies = new AnomalyScheduler()
 
   private stage = get('game-stage')
   private battle = get('battle')
@@ -67,11 +71,14 @@ export class Table {
   private outcome = get('outcome')
 
   constructor(private room: Room) {
+    this.screenFx = new ScreenEffects(this.stage, get('screen-fx'))
     this.begin.addEventListener('click', () => {
       void this.mixer.unlock().then(() => this.mixer.play('draw'))
-      this.boot.hidden = true
-      this.stage.classList.remove('booted')
-      this.startRun()
+      this.playTransition(() => {
+        this.boot.hidden = true
+        this.stage.classList.remove('booted')
+        this.startRun()
+      })
     })
     get('restart').addEventListener('click', () => {
       this.session++
@@ -180,7 +187,12 @@ export class Table {
     this.reward.hidden = true
     this.battle.inert = false
     this.stage.dataset.phase = 'player'
-    if (this.room.sys.isActive()) this.room.setEnemy(this.enemyId)
+    if (this.room.sys.isActive()) {
+      this.room.setEnemy(this.enemyId)
+      this.room.setQuality(this.settings.quality)
+    }
+    this.anomalies.reset()
+    this.screenFx.setSanity(this.state.sanity)
     this.startAnomalyLoop()
     const foe = getEnemy(this.enemyId)
     this.announce(
@@ -192,27 +204,60 @@ export class Table {
     this.pass.focus({ preventScroll: true })
   }
 
+  private playTransition(onMid: () => void) {
+    if (this.settings.reducedMotion) {
+      onMid()
+      return
+    }
+    const veil = get('transition-veil')
+    veil.classList.remove('active')
+    void veil.offsetWidth
+    veil.classList.add('active')
+    window.setTimeout(onMid, 160)
+    window.setTimeout(() => veil.classList.remove('active'), 420)
+  }
+
   private startAnomalyLoop() {
     clearInterval(this.anomalyTimer)
     this.anomalyTimer = window.setInterval(() => {
       if (!this.inBattle || this.settings.reducedMotion || this.state.phase !== 'player') return
-      if (Math.random() > 0.14) return
-      const roll = Math.floor(Math.random() * 5)
-      if (roll === 0) {
-        this.room.triggerAnomaly('shadow')
-      } else if (roll === 1) {
-        this.room.triggerAnomaly('freeze')
-      } else if (roll === 2) {
-        this.mixer.play('whisper')
-      } else {
-        const buttons = [...this.cardButtons.values()]
-        if (!buttons.length) return
-        const target = buttons[Math.floor(Math.random() * buttons.length)]
-        const cls = roll === 3 ? 'twitch' : 'glitch'
-        target.classList.add(cls)
-        window.setTimeout(() => target.classList.remove(cls), cls === 'twitch' ? 340 : 190)
+      const id = this.anomalies.poll(performance.now(), this.state.sanity)
+      if (!id) return
+      switch (id) {
+        case 'shadow_cross':
+          this.room.triggerAnomaly('shadow')
+          break
+        case 'creature_freeze':
+          this.room.triggerAnomaly('freeze')
+          break
+        case 'shadow_desync':
+          this.room.triggerAnomaly('shadow_desync')
+          break
+        case 'candle_extinguish':
+          this.room.triggerAnomaly('candle')
+          break
+        case 'dealer_sigil':
+          this.room.triggerAnomaly('sigil')
+          break
+        case 'distant_lightning':
+          this.room.triggerAnomaly('lightning')
+          this.screenFx.trigger('flash', 200)
+          break
+        case 'whisper':
+          this.mixer.play('whisper')
+          break
+        case 'card_twitch':
+        case 'card_glitch': {
+          const buttons = [...this.cardButtons.values()]
+          if (!buttons.length) break
+          const target = buttons[Math.floor(Math.random() * buttons.length)]
+          const cls = id === 'card_twitch' ? 'twitch' : 'glitch'
+          target.classList.add(cls)
+          window.setTimeout(() => target.classList.remove(cls), cls === 'twitch' ? 340 : 190)
+          break
+        }
       }
-    }, 8500)
+    }, 3500)
   }
 
   private setupSettings() {
@@ -235,6 +280,13 @@ export class Table {
       label.append(busLabel[bus], slider)
       mix.append(label)
     }
+    const quality = get<HTMLSelectElement>('quality')
+    quality.value = this.settings.quality
+    quality.addEventListener('change', () => {
+      this.settings.quality = quality.value as VisualQuality
+      this.syncSettings()
+      this.applyMotion()
+    })
     const motion = get<HTMLInputElement>('motion')
     motion.checked = this.settings.reducedMotion
     motion.addEventListener('change', () => {
@@ -251,7 +303,12 @@ export class Table {
 
   private applyMotion() {
     this.stage.classList.toggle('reduce-motion', this.settings.reducedMotion)
-    if (this.room.sys.isActive()) this.room.setReducedMotion(this.settings.reducedMotion)
+    this.screenFx.setReducedMotion(this.settings.reducedMotion)
+    this.screenFx.setQuality(this.settings.quality)
+    if (this.room.sys.isActive()) {
+      this.room.setReducedMotion(this.settings.reducedMotion)
+      this.room.setQuality(this.settings.quality)
+    }
   }
 
   private syncSound() {
@@ -320,8 +377,13 @@ export class Table {
 
     this.mixer.play('play')
     this.mixer.play(card.sfx as Cue)
-    this.room.respond(card.vfx as RoomEffect)
-    this.sendCard(this.cardButtons.get(instance.uid), card.target === 'enemy')
+    const isBleed = card.tags.includes('bleed') && card.type === 'Attack'
+    const vfx: RoomEffect = isBleed ? 'bleed' : (card.vfx as RoomEffect)
+    this.room.respond(vfx)
+    if (card.vfx === 'heavy') this.screenFx.trigger('flash', 220)
+    else if (card.type === 'Cursed' || card.vfx === 'curse') this.screenFx.trigger('darken', 320)
+    this.screenFx.setSanity(this.state.sanity)
+    this.sendCard(this.cardButtons.get(instance.uid), card.target === 'enemy', 0, card.tags.includes('exhaust'))
     this.selected = undefined
     this.hoveredCardId = undefined
 
@@ -357,13 +419,13 @@ export class Table {
     }
   }
 
-  private sendCard(card: HTMLElement | undefined, attack: boolean, index = 0) {
+  private sendCard(card: HTMLElement | undefined, attack: boolean, index = 0, exhaust = false) {
     if (!card || this.settings.reducedMotion || !card.animate) return
     const rect = card.getBoundingClientRect()
     const parentRect = this.stage.getBoundingClientRect()
     const targetRect = (attack ? this.foe : get('discard')).getBoundingClientRect()
     const ghost = card.cloneNode(true) as HTMLButtonElement
-    ghost.className = 'card flying-card'
+    ghost.className = exhaust ? 'card flying-card exhausting-card' : 'card flying-card'
     ghost.disabled = true
     ghost.tabIndex = -1
     ghost.setAttribute('aria-hidden', 'true')
@@ -372,6 +434,18 @@ export class Table {
     ghost.style.width = `${rect.width}px`
     ghost.style.height = `${rect.height}px`
     this.stage.append(ghost)
+    if (exhaust) {
+      const animation = ghost.animate(
+        [
+          { transform: 'translate(0, 0) scale(1)', opacity: 0.95, filter: 'brightness(1)' },
+          { transform: 'translate(0, -28px) scale(1.04)', opacity: 0.75, filter: 'brightness(1.3) sepia(.8)', offset: 0.4 },
+          { transform: 'translate(0, -68px) scale(.65)', opacity: 0, filter: 'brightness(.2) blur(3px)' },
+        ],
+        { duration: 420, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'both' },
+      )
+      animation.finished.then(() => ghost.remove(), () => ghost.remove())
+      return
+    }
     const dx = targetRect.left + (targetRect.width - rect.width) / 2 - rect.left
     const dy = targetRect.top + (targetRect.height - rect.height) / 2 - rect.top
     const animation = ghost.animate(
@@ -408,11 +482,15 @@ export class Table {
         this.mixer.play('light')
         this.pop('Disrupted!', 'block')
       } else if (result.move.damage) {
+        this.room.triggerEnemyAttack()
         this.room.respond(result.damage ? 'enemy' : 'ward')
+        if (result.damage) this.screenFx.trigger('scratches', 260)
         this.mixer.play(result.damage ? 'hit' : 'guard')
         this.pop(result.damage ? `−${result.damage} HP` : 'Blocked', result.damage ? 'damage' : 'block')
       } else if (result.move.sanityLoss) {
         this.room.respond('curse')
+        this.screenFx.trigger('aberration', 340)
+        this.screenFx.setSanity(this.state.sanity)
         this.mixer.play('curse')
         this.pop(`−${result.move.sanityLoss} Sanity`, 'damage')
       } else {
@@ -487,12 +565,14 @@ export class Table {
   }
 
   private advanceEncounter() {
-    this.encounterIndex++
-    this.enemyId = nextEnemyId(this.enemyId)
-    this.startEncounter(false, {
-      hp: this.state.hp,
-      maxHp: this.state.maxHp,
-      sanity: this.state.sanity,
+    this.playTransition(() => {
+      this.encounterIndex++
+      this.enemyId = nextEnemyId(this.enemyId)
+      this.startEncounter(false, {
+        hp: this.state.hp,
+        maxHp: this.state.maxHp,
+        sanity: this.state.sanity,
+      })
     })
   }
 

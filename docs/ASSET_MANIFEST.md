@@ -11,3 +11,5 @@ All art ships locally. Runtime audio is synthesized and fonts are self-hosted th
 | Glow, fog, dust, vignette, and hit feedback | Phaser and CSS primitives in `Room.ts` and `style.css`. | Keep as low-cost cues and adapt once layered art is available. |
 | Music, ambience, cards, and combat cues | Original Web Audio synthesis in `mixer.ts`. No audio samples. | Record and master distinct cues and seamless ambience. |
 | Cinzel and Cormorant Garamond | Fontsource packages under SIL Open Font License 1.1. License notices ship in `public/licenses/`. | Retain unless typography or licensing needs change. |
+| `src/vfx/enemies.ts` | Procedural high-contrast gothic silhouettes for The Nurse, The Weeping Child, The Collector, and The Hollow Knight. | Replace with commissioned layered enemy artwork and articulated parts. |
+| `src/vfx/particles.ts` & `src/vfx/screenEffects.ts` | Pooled Phaser particle bursts and CSS/DOM post-processing overlays. | Tune alongside final enemy and environment layers. |

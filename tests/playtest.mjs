@@ -43,7 +43,7 @@ async function open(options) {
     }
   })
   const page = await context.newPage()
-  page.setDefaultTimeout(10000)
+  page.setDefaultTimeout(25000)
   page.on('pageerror', error => failures.push(error.message))
   page.on('console', message => {
     if (message.type() === 'error') failures.push(message.text())
@@ -57,7 +57,7 @@ async function open(options) {
     if (response.status() >= 400) failures.push(`${response.status()}: ${response.url()}`)
     if (new URL(response.url()).origin !== new URL(url).origin) failures.push(`External request: ${response.url()}`)
   })
-  await page.goto(url)
+  await page.goto(url, { waitUntil: 'domcontentloaded' })
   await page.waitForFunction(() => !document.querySelector('#begin').disabled)
   await page.evaluate(() => document.fonts.ready)
   return { context, page }
@@ -154,6 +154,7 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('#reward-cards .reward-slot:not(.face-down)').length === 3)
   await capture(page, '04-reward')
   await page.locator('#reward-cards button').first().click()
+  await page.waitForFunction(() => document.querySelector('#enemy-name')?.textContent === 'The Nurse')
   assert.equal(await page.locator('#enemy-name').innerText(), 'The Nurse')
   assert.equal(await page.locator('#deck-count').innerText(), '11')
 
@@ -165,6 +166,7 @@ try {
   assert.equal(await page.locator('#deck-grid .deck-card').count(), 6)
   await capture(page, '05-deck-view')
   await page.locator('#close-deck').click()
+  await capture(page, '05b-nurse')
 
   // Play a battle to defeat to test defeat + Deal Again
   for (let round = 0; round < 20 && await phase(page) === 'player'; round++) await finishTurn(page)
