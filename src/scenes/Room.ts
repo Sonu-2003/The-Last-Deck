@@ -72,6 +72,8 @@ export class Room extends Phaser.Scene {
   private quality: VisualQuality = 'high'
   private freezeUntil = 0
   private hitStopUntil = 0
+  private trauma = 0
+  private shakeTime = 0
   private shadowDesyncUntil = 0
   private extinguishedLamp = -1
   private extinguishUntil = 0
@@ -250,6 +252,8 @@ export class Room extends Phaser.Scene {
     this.particles?.setReducedMotion(value)
     if (value) {
       this.cameras.main.resetFX()
+      this.cameras.main.setScroll(0, 0).setZoom(1)
+      this.trauma = 0
       this.tweens.killTweensOf(this.effect)
       this.tweens.killTweensOf(this.creature)
       this.tweens.killTweensOf(this.passingShadow)
@@ -372,14 +376,20 @@ export class Room extends Phaser.Scene {
     }
 
     if (kind === 'heavy') {
-      // Brief restrained hit-stop (55ms) on heavy impacts
+      // Brief restrained hit-stop (55ms) + subtle zoom punch on heavy impacts
       this.hitStopUntil = this.time.now + 55
+      this.cameras.main.setZoom(1.016)
+      this.tweens.add({
+        targets: this.cameras.main,
+        zoom: 1,
+        duration: 240,
+        ease: 'Cubic.Out',
+      })
     }
 
     if (kind === 'impact' || kind === 'heavy' || kind === 'enemy' || kind === 'curse' || kind === 'bleed') {
-      const duration = kind === 'heavy' ? 210 : kind === 'enemy' ? 170 : 100
-      const intensity = kind === 'heavy' ? 0.0055 : kind === 'enemy' ? 0.004 : 0.0022
-      this.cameras.main.shake(duration, intensity)
+      const add = kind === 'heavy' ? 0.72 : kind === 'enemy' ? 0.55 : 0.34
+      this.trauma = Math.min(1, this.trauma + add)
     }
 
     if (kind === 'impact' || kind === 'heavy' || kind === 'bleed') {
@@ -411,6 +421,21 @@ export class Room extends Phaser.Scene {
 
   update(time: number, delta: number) {
     if (this.reducedMotion) return
+
+    // Trauma-based camera shake runs in real time even during hit-stop
+    if (this.trauma > 0) {
+      const realDt = Math.min(0.05, delta / 1000)
+      this.trauma = Math.max(0, this.trauma - 1.9 * realDt)
+      const shake = this.trauma * this.trauma
+      this.shakeTime += realDt * 34
+      this.cameras.main.setScroll(
+        Math.sin(this.shakeTime * 1.7) * 9 * shake,
+        Math.sin(this.shakeTime * 2.3) * 6 * shake,
+      )
+    } else if (this.cameras.main.scrollX !== 0 || this.cameras.main.scrollY !== 0) {
+      this.cameras.main.setScroll(0, 0)
+    }
+
     if (time < this.hitStopUntil) return
 
     this.particles.update(delta)

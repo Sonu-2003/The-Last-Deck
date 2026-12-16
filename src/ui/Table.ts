@@ -90,12 +90,18 @@ export class Table {
     this.confirm.addEventListener('click', () => this.commitSelection())
     this.pass.addEventListener('click', () => this.finishTurn())
     get('open-settings').addEventListener('click', () => this.modal.showModal())
-    get('close-settings').addEventListener('click', () => this.modal.close())
+    get('close-settings').addEventListener('click', () => {
+      this.modal.close()
+      get('open-settings').focus()
+    })
     get('open-deck').addEventListener('click', () => this.openDeck('deck'))
     get('pile-draw').addEventListener('click', () => this.openDeck('draw'))
     get('pile-discard').addEventListener('click', () => this.openDeck('discard'))
     get('pile-exhaust').addEventListener('click', () => this.openDeck('exhausted'))
-    get('close-deck').addEventListener('click', () => this.deckModal.close())
+    get('close-deck').addEventListener('click', () => {
+      this.deckModal.close()
+      get('open-deck').focus()
+    })
     this.deckModal.addEventListener('click', event => {
       if (event.target === this.deckModal) this.deckModal.close()
     })
