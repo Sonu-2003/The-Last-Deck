@@ -1,0 +1,26 @@
+{
+  "name": "the-last-deck",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/combat.test.ts tests/settings.test.ts",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test:browser": "node tests/playtest.mjs"
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "5.2.8",
+    "@fontsource/cormorant-garamond": "5.2.11",
+    "phaser": "3.90.0"
+  },
+  "devDependencies": {
+    "playwright": "1.61.1",
+    "tsx": "4.23.0",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}
