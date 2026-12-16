@@ -1,20 +1,60 @@
 import { buses, type Bus, type Settings } from '../systems/settings'
 
-type Cue = 'strike' | 'guard' | 'light' | 'shove' | 'heal' | 'draw' | 'turn' | 'hit' | 'win' | 'lose' | 'select'
+export type Cue =
+  | 'strike'
+  | 'heavy'
+  | 'guard'
+  | 'light'
+  | 'shove'
+  | 'heal'
+  | 'curse'
+  | 'status'
+  | 'draw'
+  | 'play'
+  | 'hover'
+  | 'turn'
+  | 'hit'
+  | 'enemyDeath'
+  | 'win'
+  | 'lose'
+  | 'select'
+  | 'reward'
+  | 'whisper'
 
 const cues: Record<Cue, readonly [Bus, OscillatorType, number, number, number, number]> = {
   strike: ['sfx', 'triangle', 150, 52, 0.23, 0.38],
+  heavy: ['sfx', 'sawtooth', 112, 30, 0.42, 0.46],
   guard: ['sfx', 'sine', 280, 118, 0.32, 0.27],
   light: ['sfx', 'sine', 490, 740, 0.36, 0.19],
   shove: ['sfx', 'triangle', 103, 39, 0.24, 0.34],
   heal: ['sfx', 'sine', 238, 340, 0.46, 0.20],
+  curse: ['horror', 'sawtooth', 148, 62, 0.55, 0.26],
+  status: ['sfx', 'triangle', 420, 290, 0.22, 0.16],
   draw: ['ui', 'triangle', 143, 90, 0.11, 0.11],
+  play: ['ui', 'triangle', 195, 118, 0.09, 0.14],
+  hover: ['ui', 'sine', 310, 270, 0.04, 0.05],
   turn: ['horror', 'sine', 100, 44, 0.47, 0.36],
   hit: ['horror', 'triangle', 110, 37, 0.33, 0.41],
+  enemyDeath: ['horror', 'sawtooth', 96, 28, 0.9, 0.38],
   win: ['music', 'sine', 155, 310, 1.3, 0.25],
   lose: ['horror', 'triangle', 100, 35, 1.3, 0.34],
   select: ['ui', 'sine', 256, 195, 0.08, 0.13],
+  reward: ['music', 'sine', 330, 520, 0.55, 0.22],
+  whisper: ['horror', 'sine', 180, 140, 0.65, 0.05],
 }
+
+const noisyCues = new Set<Cue>([
+  'strike',
+  'heavy',
+  'hit',
+  'draw',
+  'play',
+  'shove',
+  'select',
+  'curse',
+  'whisper',
+  'enemyDeath',
+])
 
 export class Mixer {
   private context?: AudioContext
@@ -109,28 +149,43 @@ export class Mixer {
     const detune = 0.96 + Math.random() * 0.08
     oscillator.type = wave
     oscillator.frequency.setValueAtTime(start * detune, now)
-    oscillator.frequency.exponentialRampToValueAtTime(end * detune, now + duration)
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, end * detune), now + duration)
     envelope.gain.setValueAtTime(0.001, now)
     envelope.gain.linearRampToValueAtTime(level, now + 0.022)
     envelope.gain.exponentialRampToValueAtTime(0.001, now + duration)
     oscillator.connect(envelope).connect(this.gains.get(bus)!)
     oscillator.start(now)
     oscillator.stop(now + duration + 0.02)
-    oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect() }
+    oscillator.onended = () => {
+      oscillator.disconnect()
+      envelope.disconnect()
+    }
 
-    if (!this.noise || !['strike', 'hit', 'draw', 'shove', 'select'].includes(cue)) return
+    if (!this.noise || !noisyCues.has(cue)) return
     const texture = context.createBufferSource()
     texture.buffer = this.noise
     const filter = context.createBiquadFilter()
-    filter.type = 'lowpass'
-    filter.frequency.value = cue === 'draw' || cue === 'select' ? 2400 : 580
+    filter.type = cue === 'whisper' ? 'bandpass' : 'lowpass'
+    filter.frequency.value =
+      cue === 'draw' || cue === 'select' || cue === 'play'
+        ? 2400
+        : cue === 'whisper'
+          ? 1250
+          : cue === 'heavy' || cue === 'enemyDeath'
+            ? 380
+            : 580
     const textureGain = context.createGain()
-    textureGain.gain.setValueAtTime(0.18, now)
+    const noiseLevel = cue === 'whisper' ? 0.07 : cue === 'heavy' ? 0.28 : 0.18
+    textureGain.gain.setValueAtTime(noiseLevel, now)
     textureGain.gain.exponentialRampToValueAtTime(0.001, now + duration)
     texture.connect(filter).connect(textureGain).connect(this.gains.get(bus)!)
     texture.start(now, Math.random() * 2)
     texture.stop(now + duration)
-    texture.onended = () => { texture.disconnect(); filter.disconnect(); textureGain.disconnect() }
+    texture.onended = () => {
+      texture.disconnect()
+      filter.disconnect()
+      textureGain.disconnect()
+    }
   }
 
   suspend() {

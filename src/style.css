@@ -381,3 +381,112 @@ dialog input { accent-color: #bd935f; }
   .table { padding-inline: 16px; }
   .footer { display: none; }
 }
+
+/* ── Deck button & pile buttons ─────────────────────────────────────────── */
+.deck-button { width: auto; padding: 0 10px; gap: 6px; font: 700 12px var(--display); }
+.deck-button span { color: var(--ivory); font-size: 13px; }
+.pile-button { background: transparent; border: 0; padding: 0; color: inherit; cursor: pointer; }
+.pile-button:hover .card-back { border-color: #d5a773; transform: translateY(-2px); }
+.card-back { transition: transform .15s, border-color .15s; }
+.card-back.exhaust { filter: grayscale(.6) brightness(.8); }
+
+/* ── Status badges ──────────────────────────────────────────────────────── */
+.enemy-status, .player-status {
+  display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; pointer-events: auto;
+}
+.player-status { justify-content: flex-start; margin-top: -6px; }
+.status-badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 3px;
+  font: 700 10px var(--display); letter-spacing: .06em; border: 1px solid #8f704865;
+  background: #1b1411e8; color: #f0d7a7; cursor: help;
+}
+.status-badge.debuff { border-color: #9e483c80; background: #2a1514e8; color: #f4b29f; }
+.status-badge.buff { border-color: #7c9a6880; background: #182316e8; color: #cce3b4; }
+.status-badge.horror { border-color: #8c5c8a80; background: #231526e8; color: #e2b8e5; }
+
+/* ── Intent variants ────────────────────────────────────────────────────── */
+.intent[data-kind="multi"] { border-color: #c25b4280; background: #2f1713e8; color: #ffbfa8; }
+.intent[data-kind="heavy"] { border-color: #d44d3895; background: #361411eb; color: #ffb39b; }
+.intent[data-kind="defend"] { border-color: #a18d6270; background: #262114e8; color: #e6d1a5; }
+.intent[data-kind="buff"] { border-color: #7d965f80; background: #1a2415e8; color: #cfe0b0; }
+.intent[data-kind="debuff"] { border-color: #99829b70; background: #241c28e8; color: #e4c6e4; }
+.intent[data-kind="sanity"] { border-color: #8f5c9c80; background: #24142ae8; color: #e6b8f2; }
+.intent[data-kind="special"] { border-color: #b5844b80; background: #281b12e8; color: #f5d29d; }
+.intent[data-kind="unknown"] { border-color: #756b6580; background: #1c1816e8; color: #c7bdb5; }
+
+/* ── Card types, rarities & anomalies ───────────────────────────────────── */
+.card.power { background: radial-gradient(ellipse at 43% 38%, #e4d9b8, #a99b6e 74%, #766a46 100%); }
+.card.power .card-type { color: #3d4a25; }
+.card.cursed {
+  background: radial-gradient(ellipse at 43% 38%, #cab2ba, #7f5966 74%, #4f323d 100%);
+  border-color: #a35e74; color: #1d0e14;
+}
+.card.cursed .card-type { color: #541d2f; }
+.card.cursed .card-cost { background: #361823; border-color: #b36b82; color: #f5c6d5; }
+.card[data-rarity="Uncommon"] { border-color: #9dc2be; }
+.card[data-rarity="Rare"] { border-color: #f0c46c; box-shadow: 0 6px 0 -3px #3b291d, 0 11px 14px #080504d9, 0 0 12px #d8a64e35, inset 0 0 0 3px #6d472d86; }
+.card.twitch { animation: card-twitch .32s ease-in-out; }
+@keyframes card-twitch { 0%, 100% { transform: rotate(var(--tilt)); } 35% { transform: rotate(calc(var(--tilt) + 2.5deg)) translateY(-3px); } 70% { transform: rotate(calc(var(--tilt) - 2deg)); } }
+.card.glitch .card-text { filter: blur(.4px); opacity: .72; letter-spacing: .04em; }
+
+/* ── Keyword bar ────────────────────────────────────────────────────────── */
+.keyword-bar {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px;
+  margin-top: 6px; padding: 4px 10px; border-radius: 3px;
+  background: #17110de0; border: 1px solid #8f704845; font-size: 13px; color: #d9c4a0;
+}
+.keyword-bar span strong { color: #f4d399; font-family: var(--display); font-size: 10px; letter-spacing: .06em; margin-right: 4px; }
+
+/* ── Reward Veil ────────────────────────────────────────────────────────── */
+.reward { background: radial-gradient(ellipse at 50% 45%, #1d140dd6, #090605f2 75%); }
+.reward-panel { width: min(820px, 100%); padding: 22px 16px; animation: title-in .45s ease-out both; }
+.reward-eyebrow { font: 500 11px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--gold); margin-bottom: 6px; }
+.reward-panel h2 { font: 700 clamp(28px, 5vw, 48px) var(--display); color: #f4e3bd; letter-spacing: .06em; }
+.reward-sub { font-size: 18px; color: #cbb38c; margin: 6px auto 22px; }
+.reward-cards {
+  display: grid; grid-template-columns: repeat(3, minmax(130px, 185px)); justify-content: center;
+  gap: clamp(12px, 2.4vw, 28px); margin-bottom: 24px; perspective: 900px;
+}
+.reward-slot { position: relative; height: 242px; transform-style: preserve-3d; transition: transform .55s cubic-bezier(.2,.75,.3,1); }
+.reward-slot.face-down { transform: rotateY(180deg); }
+.reward-face {
+  position: absolute; inset: 0; backface-visibility: hidden;
+  width: 100%; height: 100%; transform: none; animation: none;
+}
+.reward-back {
+  position: absolute; inset: 0; backface-visibility: hidden; transform: rotateY(180deg);
+  display: grid; place-items: center; border-radius: 8px; border: 1px solid #987144;
+  background: repeating-linear-gradient(130deg, #261c16 0 4px, #211510 4px 8px);
+  box-shadow: 0 10px 22px #050302d9, inset 0 0 0 6px #5d402960;
+}
+.reward-back img { width: 46px; height: 52px; opacity: .7; }
+.reward-rarity {
+  position: absolute; top: -10px; right: 8px; padding: 2px 7px; border-radius: 3px;
+  font: 700 8px var(--display); letter-spacing: .1em; text-transform: uppercase;
+  background: #231812; border: 1px solid #a88250; color: #f3d79e;
+}
+.reward-skip { margin-top: 4px; }
+
+/* ── Deck Inspection Dialog ─────────────────────────────────────────────── */
+.deck-dialog { width: min(760px, calc(100% - 24px)); max-height: 82svh; display: flex; flex-direction: column; }
+.deck-dialog:not([open]) { display: none; }
+.deck-tabs { display: flex; gap: 6px; margin-bottom: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; flex-wrap: wrap; }
+.deck-tab {
+  padding: 6px 12px; border: 1px solid var(--line); border-radius: 3px; background: #15100d;
+  font: 700 11px var(--display); letter-spacing: .08em; color: var(--muted);
+}
+.deck-tab[aria-selected="true"] { background: #3b271a; border-color: #c5a46b; color: var(--ivory); }
+.deck-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px;
+  overflow-y: auto; padding: 4px 2px;
+}
+.deck-card { height: 186px; transform: none; animation: none; cursor: default; }
+.deck-empty { grid-column: 1 / -1; text-align: center; padding: 28px; color: var(--muted); font-size: 18px; }
+
+@media (max-width: 680px) {
+  .reward-cards { grid-template-columns: repeat(3, minmax(92px, 130px)); gap: 8px; }
+  .reward-slot { height: 174px; }
+  .reward-slot .card-text { font-size: 11px; }
+  .deck-grid { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 8px; }
+  .deck-card { height: 152px; }
+}

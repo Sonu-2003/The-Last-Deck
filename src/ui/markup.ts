@@ -6,8 +6,10 @@ const shapes = {
   sound: '<path d="M3 9h4l5-4v14l-5-4H3Zm13-1c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/>',
   mute: '<path d="M3 9h4l5-4v14l-5-4H3Zm13 0 5 6m0-6-5 6"/>',
   settings: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#1a1411"/><circle cx="15" cy="12" r="2" fill="#1a1411"/><circle cx="10" cy="18" r="2" fill="#1a1411"/>',
+  deck: '<rect x="6" y="4" width="12" height="16" rx="1.5"/><path d="M4 7v11a2 2 0 0 0 2 2h9"/>',
   arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
   spark: '<path d="M12 2c0 7 3 10 10 10-7 0-10 3-10 10 0-7-3-10-10-10 7 0 10-3 10-10Z"/>',
+  skull: '<circle cx="12" cy="10" r="6"/><path d="M9 16v3h6v-3m-4-5h.01M13 11h.01"/>',
   close: '<path d="m5 5 14 14M19 5 5 19"/>',
 } as const
 
@@ -18,8 +20,9 @@ export function icon(name: keyof typeof shapes) {
 export const markup = `
   <header class="masthead">
     <div class="brand"><img src="${import.meta.env.BASE_URL}sigil.svg" alt=""><span>The Last Deck</span></div>
-    <p class="chapter"><span></span> The Mansion <i></i> First Encounter <span></span></p>
+    <p class="chapter"><span></span> The Mansion <i></i> <em id="chapter-label">Encounter I</em> <span></span></p>
     <nav aria-label="Game controls">
+      <button id="open-deck" class="icon-button deck-button" type="button" aria-label="Inspect deck" title="Inspect deck">${icon('deck')}<span id="deck-count">10</span></button>
       <button id="sound" class="icon-button" type="button" aria-label="Mute sound" title="Mute sound">${icon('sound')}</button>
       <button id="open-settings" class="icon-button" type="button" aria-label="Settings" title="Settings">${icon('settings')}</button>
     </nav>
@@ -30,12 +33,12 @@ export const markup = `
     <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div id="battle" class="battle" inert>
       <section class="arena" aria-label="Encounter">
-        <div class="arena-notes"><span>Encounter I</span><b>The Antechamber</b></div>
+        <div class="arena-notes"><span id="encounter-num">Encounter I</span><b id="room-title">The Antechamber</b></div>
         <p id="round" class="round">Turn <span>1</span></p>
         <div id="hit-number" class="hit-number" aria-hidden="true"></div>
         <button id="enemy" type="button" class="enemy">
           <span class="target-prompt" hidden>Strike here</span>
-          <span class="enemy-name">The Crawling Man</span>
+          <span id="enemy-name" class="enemy-name">The Crawling Man</span>
           <span class="enemy-meter">
             <span id="enemy-fill"></span><span id="enemy-hp"></span>
           </span>
@@ -48,7 +51,8 @@ export const markup = `
         <div class="ledger">
           <div class="ledger-item vitality">${icon('heart')}<div><span>Vitality</span><strong id="hp"></strong><div class="vitality-meter"><i id="hp-fill"></i></div></div></div>
           <div class="ledger-item">${icon('shield')}<div><span>Block</span><strong id="block"></strong></div></div>
-          <div class="ledger-item sanity" title="Sanity display. Sanity does not change in this encounter.">${icon('eye')}<div><span>Sanity</span><strong>100</strong></div></div>
+          <div class="ledger-item sanity" title="Your mental steadiness. Forbidden cards and horrors drain Sanity.">${icon('eye')}<div><span>Sanity</span><strong id="sanity">100</strong></div></div>
+          <div id="player-status" class="player-status" hidden></div>
         </div>
         <div class="play-area">
           <div class="hand-heading">
@@ -59,12 +63,14 @@ export const markup = `
             </div>
           </div>
           <div id="hand" class="hand" aria-label="Hand"></div>
+          <div id="keyword-bar" class="keyword-bar" aria-live="polite" hidden></div>
           <p id="report" class="report" role="status" aria-live="polite"></p>
         </div>
         <aside class="piles" aria-label="Piles and turn controls">
           <div class="pile-pair">
-            <div class="pile"><div class="card-back">${icon('eye')}<strong id="draw"></strong></div><span>Draw</span></div>
-            <div class="pile"><div class="card-back discard">${icon('spark')}<strong id="discard"></strong></div><span>Discard</span></div>
+            <button id="pile-draw" class="pile pile-button" type="button" title="Inspect draw pile"><div class="card-back">${icon('eye')}<strong id="draw"></strong></div><span>Draw</span></button>
+            <button id="pile-discard" class="pile pile-button" type="button" title="Inspect discard pile"><div class="card-back discard">${icon('spark')}<strong id="discard"></strong></div><span>Discard</span></button>
+            <button id="pile-exhaust" class="pile pile-button" type="button" title="Inspect exhaust pile" hidden><div class="card-back exhaust">${icon('skull')}<strong id="exhaust">0</strong></div><span>Exhaust</span></button>
           </div>
           <button id="end-turn" class="end-turn" type="button"><span>End Turn</span>${icon('arrow')}</button>
         </aside>
@@ -80,6 +86,15 @@ export const markup = `
         <p id="boot-copy" class="boot-copy" aria-live="polite">Dealing the cards…</p>
       </div>
     </section>
+    <section id="reward" class="veil reward" aria-labelledby="reward-title" hidden>
+      <div class="reward-panel">
+        <p class="reward-eyebrow">The Door Unlocks</p>
+        <h2 id="reward-title">CHOOSE ONE</h2>
+        <p id="reward-sub" class="reward-sub">Claim one card for your deck, or pass into the next room.</p>
+        <div id="reward-cards" class="reward-cards" role="group" aria-label="Card rewards"></div>
+        <button id="skip-reward" class="accent-button reward-skip" type="button">Skip &amp; Descend ${icon('arrow')}</button>
+      </div>
+    </section>
     <section id="outcome" class="veil result" aria-labelledby="outcome-title" hidden>
       <div class="title-panel">
         <div class="title-emblem"><img src="${import.meta.env.BASE_URL}sigil.svg" alt=""></div>
@@ -87,11 +102,24 @@ export const markup = `
         <button id="restart" class="accent-button" type="button">Deal Again ${icon('arrow')}</button>
       </div>
     </section>
+    <dialog id="deck-dialog" class="deck-dialog" aria-labelledby="deck-title">
+      <div class="dialog-title">
+        <h2 id="deck-title">Your Cards</h2>
+        <button id="close-deck" class="icon-button" aria-label="Close deck view" type="button">${icon('close')}</button>
+      </div>
+      <div class="deck-tabs" role="tablist" aria-label="Card piles">
+        <button class="deck-tab" type="button" role="tab" data-pile="deck" aria-selected="true">Deck</button>
+        <button class="deck-tab" type="button" role="tab" data-pile="draw" aria-selected="false">Draw</button>
+        <button class="deck-tab" type="button" role="tab" data-pile="discard" aria-selected="false">Discard</button>
+        <button class="deck-tab" type="button" role="tab" data-pile="exhausted" aria-selected="false">Exhaust</button>
+      </div>
+      <div id="deck-grid" class="deck-grid"></div>
+    </dialog>
     <dialog id="settings" aria-labelledby="settings-title">
       <div class="dialog-title"><h2 id="settings-title">Settings</h2><button id="close-settings" class="icon-button" aria-label="Close settings" type="button">${icon('close')}</button></div>
       <div id="mix"></div>
       <label class="motion-option"><input id="motion" type="checkbox"> Reduce motion and flashes</label>
     </dialog>
   </main>
-  <footer class="footer"><span>Every door demands a hand.</span><span class="keys">1–6 Select <i></i> Enter Play <i></i> Space End Turn</span></footer>
+  <footer class="footer"><span>Every door demands a hand.</span><span class="keys">1–9 Select <i></i> Enter Play <i></i> Space End Turn <i></i> D Deck</span></footer>
 `
